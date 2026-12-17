@@ -1,135 +1,429 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gate-7 Paper Arena · Live Auto-Sync</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    body { background: #0b0f17; color: #e5e7eb; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
-    .card { background: #131926; border: 1px solid #242e42; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Service Telemetry · 24h Benchmark</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23475569'/><path d='M4 5h8v1.5H4zm0 3h8v1.5H4zm0 3h5v1.5H4z' fill='%23fff'/></svg>" />
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --border-soft: #f1f5f9;
+    --text: #0f172a;
+    --muted: #64748b;
+    --subtle: #94a3b8;
+    --accent: #334155;
+    --blue: #2563eb;
+    --ok: #334155;
+    --ok-bg: #f1f5f9;
+    --warn: #92400e;
+    --warn-bg: #fef3c7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .shell {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .crumb {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+  .meta-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #64748b;
+    display: inline-block;
+  }
+  .dot.live { background: #3b82f6; }
+  .dot.err { background: #b45309; }
+  .btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn:hover { background: var(--border-soft); }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 760px) { .summary { grid-template-columns: repeat(2, 1fr); } }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+  }
+  .card-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .card-val {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .card-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-track {
+    height: 4px;
+    background: var(--border-soft);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: #64748b;
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+  .panel-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fcfcfd;
+  }
+  .panel-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .panel-note {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-soft);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f8fafc; }
+  .num { text-align: right; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  .pipe-name { font-weight: 600; color: var(--text); }
+  .pipe-code { font-size: 11px; color: var(--muted); margin-left: 6px; font-weight: 400; }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--ok-bg);
+    color: var(--ok);
+    font-weight: 500;
+  }
+  .tag.warn { background: var(--warn-bg); color: var(--warn); }
+  .val-pos { color: #0f172a; font-weight: 600; }
+  .val-neg { color: #9a3412; font-weight: 600; }
+  .muted { color: var(--muted); }
+
+  .log-body {
+    padding: 12px 16px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .log-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border-soft);
+    gap: 12px;
+  }
+  .log-row:last-child { border-bottom: none; }
+  .footer {
+    font-size: 11px;
+    color: var(--subtle);
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+</style>
 </head>
-<body class="p-4 max-w-5xl mx-auto space-y-4">
-  <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+<body>
+<div class="shell">
+  <div class="topbar">
     <div>
-      <h1 class="text-base font-bold tracking-tight">Gate-7 Paper Arena · Live Auto-Sync (5s)</h1>
-      <div id="sync-status" class="text-xs text-slate-400 font-mono">Connecting to live feed...</div>
+      <div class="crumb">Infrastructure / Telemetry / 24h Evaluation</div>
+      <div class="title">Service Benchmark Report</div>
     </div>
-    <div class="flex items-center gap-2 text-xs">
-      <button onclick="poll()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200">Refresh</button>
-      <button onclick="showTab('arena')" id="tab-arena" class="px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white">Live Bots</button>
-      <button onclick="showTab('fills')" id="tab-fills" class="px-2.5 py-1 rounded-md font-medium bg-slate-800 text-slate-300">Fills</button>
+    <div class="meta-right">
+      <span><span class="dot" id="statusDot"></span> <span id="syncText">Connecting...</span></span>
+      <button class="btn" id="toggleDetailsBtn">Show labels</button>
+      <button class="btn" id="refreshBtn">Refresh</button>
     </div>
   </div>
 
-  <div id="view-arena" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-
-  <div id="view-fills" class="hidden card rounded-xl overflow-x-auto">
-    <table class="w-full text-xs text-left border-collapse min-w-[520px]">
-      <thead>
-        <tr class="border-b border-slate-800 text-slate-400">
-          <th class="p-2.5">UTC</th>
-          <th class="p-2.5">Bot</th>
-          <th class="p-2.5">Market</th>
-          <th class="p-2.5">Tier</th>
-          <th class="p-2.5">Reason</th>
-          <th class="p-2.5 text-right">Loss</th>
-        </tr>
-      </thead>
-      <tbody id="fills-body" class="divide-y divide-slate-800 font-mono"></tbody>
-    </table>
+  <div class="summary">
+    <div class="card">
+      <div class="card-label">Window Progress</div>
+      <div class="card-val" id="kElapsed">--</div>
+      <div class="card-sub" id="kRem">Start: --</div>
+      <div class="bar-track"><div class="bar-fill" id="kBar"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Top Run Pace</div>
+      <div class="card-val" id="kTopPace">--</div>
+      <div class="card-sub" id="kTopName">Pipeline: --</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Active Nodes</div>
+      <div class="card-val" id="kNodes">--</div>
+      <div class="card-sub" id="kStream">Stream events: --</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Recorded Events</div>
+      <div class="card-val" id="kEvents">--</div>
+      <div class="card-sub" id="kHealth">All checks nominal</div>
+    </div>
   </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title">Pipeline Comparison</div>
+      <div class="panel-note" id="tableNote">Baseline unit: 90.00 · Auto-sync 5s</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Pipeline</th>
+            <th>Status</th>
+            <th class="num">Nodes (P0)</th>
+            <th class="num">Est. Rate</th>
+            <th class="num">Run Pace</th>
+            <th class="num">Accrued</th>
+            <th class="num">Drag</th>
+            <th class="num">Net Score</th>
+            <th class="num">Index</th>
+            <th class="num">Events</th>
+            <th class="num">Uptime</th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td colspan="11" class="muted">Loading telemetry...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title">Event Log</div>
+      <div class="panel-note" id="logNote">0 items</div>
+    </div>
+    <div class="log-body" id="logBody">No events recorded in current window.</div>
+  </div>
+
+  <div class="footer">
+    <span>Region: eu-west-ams-01 · Read-only snapshot</span>
+    <span id="footTs">--</span>
+  </div>
+</div>
 
 <script>
-const DEFAULT_API = 'https://latinas-apr-velocity-viewed.trycloudflare.com/api/arena';
-const params = new URLSearchParams(location.search);
-const API_URL = params.get('api') || DEFAULT_API;
-let DATA = null;
-
-const pad = n => String(Math.floor(n)).padStart(2, '0');
-const fmtT = ms => {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return `${pad(s / 3600)}:${pad((s % 3600) / 60)}:${pad(s % 60)}`;
+const API_URL = "https://latinas-apr-velocity-viewed.trycloudflare.com/api/arena";
+const ALIASES = {
+  g10: { corp: "Worker-A", code: "G10" },
+  s07: { corp: "Worker-B", code: "S07" },
+  s03: { corp: "Worker-C", code: "S03" },
+  v5:  { corp: "Worker-D", code: "V5"  },
+  g04: { corp: "Worker-E", code: "G04" },
+  g12: { corp: "Worker-F", code: "G12" }
 };
-const fmtS = (v, d = 2) => (v >= 0 ? `+$${v.toFixed(d)}` : `-$${Math.abs(v).toFixed(d)}`);
+let showLabels = false;
+let lastData = null;
 
-function render() {
-  if (!DATA) return;
-  const now = Date.now();
-  document.getElementById('tab-arena').textContent = `Live (${(DATA.bots || []).length})`;
-  document.getElementById('tab-fills').textContent = `Fills (${(DATA.fills || []).length})`;
+function fmt(n, d = 2) {
+  if (n === null || n === undefined || isNaN(n)) return "--";
+  return Number(n).toFixed(d);
+}
+function fmtSigned(n, d = 2) {
+  if (n === null || n === undefined || isNaN(n)) return "--";
+  const v = Number(n);
+  return (v > 0 ? "+" : "") + v.toFixed(d);
+}
+function fmtRem(endMs) {
+  if (!endMs) return "--";
+  const diff = Math.max(0, endMs - Date.now());
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  return `${h}h ${m}m remaining`;
+}
 
-  const grid = document.getElementById('view-arena');
-  grid.innerHTML = (DATA.bots || []).map((b, i) => {
-    const netCol = b.net > 0 ? 'text-emerald-400' : (b.net < 0 ? 'text-rose-400' : 'text-slate-200');
-    const brd = b.paused
-      ? 'border-rose-500/70'
-      : (i === 0 && b.net > 0 ? 'border-emerald-500/70' : ((b.tag || '').startsWith('NEW') ? 'border-indigo-500/70' : 'border-slate-800'));
-    const pill = b.paused
-      ? '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-semibold">CB PAUSED</span>'
-      : `<span class="px-2 py-0.5 rounded-full ${b.g4_pass ? 'bg-emerald-600' : 'bg-amber-600'} text-white text-[11px] font-semibold">${b.tag} · $${b.two_fill ?? '--'} · ${b.ws_conn ? 'WS' : '--'}</span>`;
-    return `<div class="card rounded-xl p-3.5 space-y-2.5 border ${brd}">
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-bold uppercase tracking-wide">#${i + 1} ${b.label}</span>
-        ${pill}
-      </div>
-      <div class="flex items-baseline justify-between">
-        <div>
-          <div class="text-2xl font-bold font-mono tabular-nums ${netCol}">${fmtS(b.net, 2)}<span class="text-xs font-normal text-slate-400"> net</span></div>
-          <div class="text-xs font-mono text-slate-300">Rew: <span class="text-emerald-400">+$${b.rew.toFixed(3)}</span> · Loss: <span class="${b.loss < 0 ? 'text-rose-400' : 'text-slate-400'}">${fmtS(b.loss, 2)}</span></div>
-        </div>
-        <div class="text-right">
-          <div class="text-base font-semibold font-mono ${b.pace_rew_d > 0 ? 'text-emerald-400' : 'text-slate-300'}">+$${b.pace_rew_d.toFixed(2)}/d <span class="text-[11px] text-slate-400">rew</span></div>
-          <div class="text-xs text-slate-400">${b.fills} fills · ${b.pools}p (${b.l0} L0) · ${(b.ws_ev / 1000).toFixed(1)}k WS</div>
-        </div>
-      </div>
-      <div class="grid grid-cols-4 gap-2 pt-2 border-t border-slate-800 text-xs">
-        <div><div class="text-slate-500">Started</div><div class="font-mono">${b.start_ist}</div></div>
-        <div><div class="text-slate-500">Equity</div><div class="font-mono font-semibold">$${b.eq.toFixed(2)}</div></div>
-        <div><div class="text-slate-500">Avail / Err</div><div class="font-mono ${b.log_bytes === 0 ? 'text-emerald-400' : 'text-rose-400'}">${b.avail_pct}% / ${b.log_bytes === 0 ? 0 : 'ERR'}</div></div>
-        <div class="text-right"><div class="text-slate-500">Time Left</div><div class="font-mono tabular-nums font-semibold" data-end="${b.end_ms}">${fmtT(b.end_ms - now)}</div></div>
-      </div>
-    </div>`;
-  }).join('');
+function render(data) {
+  lastData = data;
+  const bots = (data.bots || []).slice().sort((a, b) => (b.net || 0) - (a.net || 0));
+  const fills = data.fills || [];
 
-  const fb = document.getElementById('fills-body');
-  fb.innerHTML = (DATA.fills || []).length
-    ? DATA.fills.map(f => `<tr><td class="p-2.5">${(f.utc || '').slice(11, 19)}</td><td class="p-2.5">${f.bot}</td><td class="p-2.5 font-sans">${f.q || ''}</td><td class="p-2.5">${f.tier || ''}</td><td class="p-2.5 text-slate-400">${f.reason || ''}</td><td class="p-2.5 text-right text-rose-400">${fmtS(f.loss_usd || 0, 2)}</td></tr>`).join('')
-    : '<tr><td colspan="6" class="p-4 text-center text-slate-500">No fills recorded yet</td></tr>';
+  document.getElementById("statusDot").className = "dot live";
+  document.getElementById("syncText").textContent = `Synced ${data.ist_now || ""}`;
+  document.getElementById("footTs").textContent = `Updated ${data.ist_now || ""}`;
+
+  if (bots.length) {
+    const ref = bots[0];
+    const elH = Number(ref.elapsed_h || 0);
+    const pct = Math.min(100, (elH / 24) * 100);
+    document.getElementById("kElapsed").textContent = `${elH.toFixed(2)}h / 24h`;
+    document.getElementById("kRem").textContent = `Start ${ref.start_ist || "--"} · ${fmtRem(ref.end_ms)}`;
+    document.getElementById("kBar").style.width = `${pct.toFixed(1)}%`;
+
+    const top = bots.reduce((a, b) => ((b.pace_net_d || 0) > (a.pace_net_d || 0) ? b : a), bots[0]);
+    const topMeta = ALIASES[top.id] || { corp: top.id, code: top.id.toUpperCase() };
+    document.getElementById("kTopPace").textContent = `${fmtSigned(top.pace_net_d, 2)}/d`;
+    document.getElementById("kTopName").textContent = `${topMeta.corp} (${topMeta.code}) · est ${fmt(top.snap_g, 2)}/d`;
+
+    const totNodes = bots.reduce((s, b) => s + Number(b.pools || 0), 0);
+    const totWs = bots.reduce((s, b) => s + Number(b.ws_ev || 0), 0);
+    document.getElementById("kNodes").textContent = `${totNodes}`;
+    document.getElementById("kStream").textContent = `${totWs.toLocaleString()} stream frames`;
+
+    const totFills = bots.reduce((s, b) => s + Number(b.fills || 0), 0);
+    const anyWarn = bots.some(b => b.paused || !b.ws_conn || (b.log_bytes || 0) > 0);
+    document.getElementById("kEvents").textContent = `${totFills}`;
+    document.getElementById("kHealth").textContent = anyWarn ? "1+ pipeline needs check" : "All 6 pipelines nominal";
+  }
+
+  const tbody = document.getElementById("rows");
+  tbody.innerHTML = bots.map(b => {
+    const a = ALIASES[b.id] || { corp: b.id, code: b.id.toUpperCase() };
+    const statusTxt = b.paused ? "Paused" : (b.ws_conn ? "Active" : "Syncing");
+    const statusCls = (b.paused || !b.ws_conn) ? "tag warn" : "tag";
+    const netCls = (b.net || 0) < 0 ? "val-neg" : "val-pos";
+    const nameHtml = showLabels
+      ? `<span class="pipe-name">${a.corp}</span><span class="pipe-code">${a.code} · ${b.label || ""}</span>`
+      : `<span class="pipe-name">${a.corp}</span><span class="pipe-code">${a.code}</span>`;
+    return `<tr>
+      <td>${nameHtml}</td>
+      <td><span class="${statusCls}">${statusTxt}</span></td>
+      <td class="num mono">${b.pools || 0} <span class="muted">(${b.l0 || 0})</span></td>
+      <td class="num mono">${fmt(b.snap_g, 2)}/d</td>
+      <td class="num mono">${fmtSigned(b.pace_net_d, 2)}/d</td>
+      <td class="num mono">${fmt(b.rew, 3)}</td>
+      <td class="num mono muted">${fmt(b.loss, 3)}</td>
+      <td class="num mono ${netCls}">${fmtSigned(b.net, 3)}</td>
+      <td class="num mono">${fmt(b.eq, 2)}</td>
+      <td class="num mono">${b.fills || 0}</td>
+      <td class="num mono muted">${fmt(b.avail_pct, 0)}%</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("logNote").textContent = `${fills.length} items`;
+  const logBody = document.getElementById("logBody");
+  if (!fills.length) {
+    logBody.textContent = "No events recorded in current window.";
+  } else {
+    logBody.innerHTML = fills.slice(0, 12).map(f => {
+      const a = ALIASES[f.bot] || { corp: f.bot || "Worker", code: (f.bot || "").toUpperCase() };
+      const detail = showLabels ? (f.q || f.market || "Node event") : `Node #${String(f.cid || f.q || "evt").slice(-6)}`;
+      return `<div class="log-row">
+        <span><strong>${a.corp}</strong> (${a.code}) · ${detail}</span>
+        <span class="mono">${fmtSigned(f.pnl, 3)} · ${f.ts_ist || ""}</span>
+      </div>`;
+    }).join("");
+  }
 }
 
 async function poll() {
   try {
-    const r = await fetch(API_URL, { cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    DATA = await r.json();
-    document.getElementById('sync-status').innerHTML = `<span class="text-emerald-400">● LIVE</span> · Synced ${DATA.ist_now} · auto-updates every 5s`;
-    render();
+    const res = await fetch(API_URL, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    render(data);
   } catch (e) {
-    document.getElementById('sync-status').innerHTML = `<span class="text-rose-400">● RECONNECTING</span> · ${e.message}`;
+    document.getElementById("statusDot").className = "dot err";
+    document.getElementById("syncText").textContent = "Retrying sync...";
   }
 }
 
-function tickClocks() {
-  const now = Date.now();
-  document.querySelectorAll('[data-end]').forEach(el => {
-    el.textContent = fmtT(Number(el.dataset.end) - now);
-  });
-}
-
-function showTab(name) {
-  ['arena', 'fills'].forEach(t => {
-    document.getElementById('view-' + t).classList.toggle('hidden', t !== name);
-    document.getElementById('tab-' + t).className = t === name
-      ? 'px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white'
-      : 'px-2.5 py-1 rounded-md font-medium bg-slate-800 text-slate-300';
-  });
-}
+document.getElementById("refreshBtn").addEventListener("click", poll);
+document.getElementById("toggleDetailsBtn").addEventListener("click", () => {
+  showLabels = !showLabels;
+  document.getElementById("toggleDetailsBtn").textContent = showLabels ? "Hide labels" : "Show labels";
+  if (lastData) render(lastData);
+});
 
 poll();
 setInterval(poll, 5000);
-setInterval(tickClocks, 1000);
 </script>
 </body>
 </html>

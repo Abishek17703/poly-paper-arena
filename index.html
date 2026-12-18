@@ -151,7 +151,10 @@
 
 <script>
 const API_URL = "https://latinas-apr-velocity-viewed.trycloudflare.com/api/arena";
-const ALIAS = { g10: "Worker-A", s07: "Worker-B", s03: "Worker-C", v5: "Worker-D", g04: "Worker-E", g12: "Worker-F" };
+const ALIAS = {
+  g10: "Worker-A", s07: "Worker-B", s03: "Worker-C", v5: "Worker-D", g04: "Worker-E", g12: "Worker-F",
+  x1: "Backup-1", x2: "Backup-2", x3: "Backup-3"
+};
 let showLabels = false;
 let lastData = null;
 
@@ -198,13 +201,15 @@ function render(data) {
   document.getElementById("logHead").textContent = `Recent Events (${fills.length})`;
   document.getElementById("logRows").innerHTML = fills.length
     ? fills.slice(0, 12).map(f => {
-        const code = (f.bot || "").toUpperCase();
+        const code = (f.bot_id || f.bot || "").toUpperCase();
         const node = showLabels ? (f.q || f.market || "--") : `#${String(f.cid || f.q || "evt").slice(-6)}`;
+        const val = (f.loss_usd !== undefined) ? f.loss_usd : f.pnl;
+        const tm = f.ts_ist || (f.utc ? String(f.utc).slice(11, 19) + " UTC" : "--");
         return `<tr>
-          <td>${ALIAS[f.bot] || code} (${code})</td>
+          <td>${ALIAS[f.bot_id] || f.bot || code}</td>
           <td class="muted">${node}</td>
-          <td class="num mono ${(f.pnl || 0) < 0 ? 'neg' : 'strong'}">${sgn(f.pnl, 3)}</td>
-          <td class="num mono muted">${f.ts_ist || "--"}</td>
+          <td class="num mono ${(val || 0) < 0 ? 'neg' : 'strong'}">${sgn(val, 3)}</td>
+          <td class="num mono muted">${tm}</td>
         </tr>`;
       }).join("")
     : `<tr><td colspan="4" class="muted">No events recorded.</td></tr>`;
